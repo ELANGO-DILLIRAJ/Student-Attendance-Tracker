@@ -1,0 +1,97 @@
+# Implementation Plan - Offline Student Hour & Attendance Tracker
+
+This plan details the architecture and step-by-step implementation for the **Offline Student Hour & Attendance Tracker**. The application is designed to be 100% offline-first, modern, responsive, and run locally using FastAPI and SQLite.
+
+## User Review Required
+
+> [!IMPORTANT]
+> **Asset Cache on Startup**: To support 100% offline usage on localhost, the FastAPI server will automatically check if the CSS/JS libraries (`tailwind.min.js` and `chart.js`) exist in the `static/` directory on startup. If they are missing, it will download them once using Python's standard `urllib.request`. Subsequent runs will be completely offline.
+> 
+> **Database Initialization & Seeding (15 Pseudo Students)**: If `student_tracker.db` doesn't exist, we will automatically create it and seed it with exactly **15 mock/pseudo students** and sample attendance logs for the last 2 weeks. This allows you to test the system immediately. You can provide the actual student and teacher names later to overwrite this data.
+> 
+> **Typography & Smooth Transitions**: 
+> - **Font & Readability**: We will use a clean, modern system font stack (`system-ui, sans-serif`) with carefully adjusted font sizes (using `text-base` for standard text and `text-lg`/`text-xl` for details/headers) for high readability in a modern dark theme.
+> - **Animations**: Active tabs, hover states on cards, and attendance toggle clicks will feature smooth, micro-animated transitions (`transition-all duration-300 ease-in-out`) to give the UI a responsive, premium feel.
+
+## Proposed Changes
+
+We will create the following files in the project directory:
+
+```
+d:\Record Tracker/
+├── main.py                    # FastAPI server, SQLite db manager, and API endpoints
+├── templates/
+│   └── index.html             # Single-page modern dark-mode frontend
+└── static/
+    ├── tailwind.min.js        # Cached Tailwind Play CDN script (Downloaded on startup)
+    └── chart.js               # Cached Chart.js script (Downloaded on startup)
+```
+
+---
+
+### Backend Component (FastAPI + SQLite)
+
+#### [NEW] [main.py](file:///d:/Record%20Tracker/main.py)
+This file will handle:
+- **Automatic Asset Downloader**: Checks for `static/tailwind.min.js` and `static/chart.js` and fetches them if missing.
+- **Database Connection Manager**: Enforces `PRAGMA foreign_keys = ON;`.
+- **Database Creation & Seeding**: Checks for `student_tracker.db`. If not present, creates the schema (`students`, `class_logs`, `attendance`) and seeds mock data.
+- **API Endpoints**:
+  - `GET /`: Serves `templates/index.html`.
+  - `GET /api/students`: Returns a list of all students.
+  - `POST /api/logs`: Accepts log data and attendance states to store in SQLite.
+  - `GET /api/logs`: Retrieves logs for a specific date with counts and absentee lists.
+  - `GET /api/insights/weekly-trend`: Returns attendance percentage by week.
+  - `GET /api/insights/teacher-hours`: Returns the count of class hours grouped by teacher.
+  - `GET /api/export/db`: Downloads the raw `student_tracker.db` SQLite database file.
+  - `GET /api/export/csv`: Generates and downloads a unified CSV report of all logs and student attendance.
+
+---
+
+### Frontend Component (HTML5 + Tailwind CSS + Vanilla JS + Chart.js)
+
+#### [NEW] [index.html](file:///d:/Record%20Tracker/templates/index.html)
+A modern single-page dashboard with:
+- **Design System**: A dark-themed layout (`bg-slate-950 text-slate-100`) featuring glassmorphic panels, glowing accents, and smooth transitions.
+- **Header**: Includes an "Export & Share" button/dropdown with options to:
+  - Export Database File (`.db`)
+  - Export Full Report (`.csv`) for spreadsheets
+  - Export Data (`.json`)
+- **Tab 1 (Log Entry)**:
+  - Form fields: Date (default: today), Hour (1-7), Teacher Name, Subject Code, Topic.
+  - Grid of student cards. Tapping a card toggles their attendance status (Green highlight for Present, Red/Gray for Absent). By default, all students are Present.
+  - Save button with load state/success animation.
+- **Tab 2 (History Explorer)**:
+  - Date picker to select a date.
+  - Interactive timeline showing cards of all hours logged.
+  - Cards show subject, teacher, topic, and summary statistics.
+  - Expanding a card displays the list of students marked absent for that hour.
+- **Tab 3 (Visual Insights)**:
+  - Modern charts using Chart.js:
+    1. Line Chart: Weekly attendance percentage trend.
+    2. Bar Chart: Hours taught by each teacher.
+  - Responsive layout (grid on desktop, stack on mobile).
+
+---
+
+## Verification Plan
+
+### Automated/Manual Verification
+1. **Startup Check**:
+   - Run the FastAPI server.
+   - Verify that `static/tailwind.min.js` and `static/chart.js` are downloaded automatically.
+   - Verify that `student_tracker.db` is created and seeded.
+2. **Tab 1: Log Entry Testing**:
+   - Verify the default values (today's date, all students checked present).
+   - Toggle some students to "Absent".
+   - Click "Save Log". Verify the success feedback.
+3. **Tab 2: History Explorer Testing**:
+   - Select a date with logs (e.g. today or seeded dates).
+   - Verify the cards load instantly.
+   - Click an hour card to expand/collapse the list of absentees.
+4. **Tab 3: Visual Insights Testing**:
+   - Verify that the line and bar charts render with the seeded data.
+   - Verify that the tooltips and layout are responsive and look polished.
+5. **Offline Test**:
+   - Disable internet access.
+   - Refresh the page and verify that Tailwind classes, Chart.js, and APIs still load and run perfectly on localhost.
