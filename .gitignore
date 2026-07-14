@@ -128,3 +128,5 @@ cython_debug/
 *.sqlite
 *.sqlite3
 student_tracker.db
+students.json
+

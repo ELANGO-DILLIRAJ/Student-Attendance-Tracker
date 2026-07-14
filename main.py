@@ -8,12 +8,11 @@ import os
 import sys
 import csv
 import json
-import random
 import sqlite3
 import urllib.request
 from io import StringIO
 from pathlib import Path
-from datetime import date, timedelta
+from datetime import date
 from contextlib import contextmanager
 
 from fastapi import FastAPI, Request, Query
@@ -80,47 +79,37 @@ def get_db():
 # ---------------------------------------------------------------------------
 # Database Initialisation & Seeding
 # ---------------------------------------------------------------------------
-PSEUDO_STUDENTS = [
-    ("2025CS001", "Aarav Sharma"),
-    ("2025CS002", "Diya Patel"),
-    ("2025CS003", "Ishaan Reddy"),
-    ("2025CS004", "Kavya Nair"),
-    ("2025CS005", "Lakshmi Iyer"),
-    ("2025CS006", "Manish Kumar"),
-    ("2025CS007", "Neha Gupta"),
-    ("2025CS008", "Omkar Joshi"),
-    ("2025CS009", "Priya Singh"),
-    ("2025CS010", "Rahul Verma"),
-    ("2025CS011", "Sneha Das"),
-    ("2025CS012", "Tanvi Mehta"),
-    ("2025CS013", "Uday Krishnan"),
-    ("2025CS014", "Varsha Bhat"),
-    ("2025CS015", "Yash Pandey"),
-]
+# ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# Dynamic Student Roster Loader
+# ---------------------------------------------------------------------------
+def load_students_roster():
+    """Load students list from students.json or copy from students_template.json."""
+    roster_path = BASE_DIR / "students.json"
+    template_path = BASE_DIR / "students_template.json"
+    if not roster_path.exists():
+        if template_path.exists():
+            import shutil
+            try:
+                shutil.copy(str(template_path), str(roster_path))
+            except Exception as e:
+                print(f"[warning] Could not copy students template: {e}")
+        else:
+            return [("110725102001", "Sample Student")]
+    
+    try:
+        with open(roster_path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+            return [tuple(x) for x in data]
+    except Exception as e:
+        print(f"[error] Failed to load students roster: {e}")
+        return [("110725102001", "Sample Student")]
 
-PSEUDO_TEACHERS = ["Dr. Ramesh", "Prof. Lakshmi", "Dr. Suresh", "Prof. Anita", "Dr. Vikram"]
-PSEUDO_SUBJECTS = [
-    ("CS301", "Data Structures"),
-    ("CS302", "Operating Systems"),
-    ("CS303", "Database Systems"),
-    ("CS304", "Computer Networks"),
-    ("CS305", "Software Engineering"),
-]
-PSEUDO_TOPICS = [
-    "Introduction & Overview",
-    "Core Concepts",
-    "Advanced Theory",
-    "Problem Solving Session",
-    "Revision & Discussion",
-    "Lab Demo",
-    "Case Study Analysis",
-]
+STUDENTS = load_students_roster()
 
 
 def init_database():
-    """Create tables and seed 15 pseudo students + 2 weeks of attendance data."""
-    fresh = not DB_PATH.exists()
-
+    """Create tables and seed the student roster (no fake attendance data)."""
     with get_db() as conn:
         cur = conn.cursor()
         cur.executescript("""
@@ -144,41 +133,17 @@ def init_database():
             );
         """)
 
-        # Only seed when the DB is brand-new
+        # Only seed when no students exist yet
         existing = cur.execute("SELECT COUNT(*) FROM students").fetchone()[0]
         if existing > 0:
             return
 
-        # Seed students
+        # Seed student roster
         cur.executemany(
             "INSERT INTO students (register_number, student_name) VALUES (?, ?)",
-            PSEUDO_STUDENTS,
+            STUDENTS,
         )
-
-        # Seed 2 weeks of class logs with random attendance
-        today = date.today()
-        reg_numbers = [s[0] for s in PSEUDO_STUDENTS]
-        for day_offset in range(14, 0, -1):
-            d = today - timedelta(days=day_offset)
-            if d.weekday() >= 5:          # skip weekends
-                continue
-            hours_today = random.randint(4, 7)
-            for hour in range(1, hours_today + 1):
-                teacher = random.choice(PSEUDO_TEACHERS)
-                subj_code, subj_name = random.choice(PSEUDO_SUBJECTS)
-                topic = f"{subj_name} – {random.choice(PSEUDO_TOPICS)}"
-                cur.execute(
-                    "INSERT INTO class_logs (date, hour, teacher_name, subject_code, topic_covered) VALUES (?, ?, ?, ?, ?)",
-                    (d.isoformat(), hour, teacher, subj_code, topic),
-                )
-                log_id = cur.lastrowid
-                for reg in reg_numbers:
-                    present = 1 if random.random() > 0.12 else 0  # ~88 % attendance
-                    cur.execute(
-                        "INSERT INTO attendance (log_id, register_number, is_present) VALUES (?, ?, ?)",
-                        (log_id, reg, present),
-                    )
-        print("[db-init] Seeded 15 pseudo students + 2 weeks of attendance data.")
+        print(f"[db-init] Seeded {len(STUDENTS)} students from PILOT BATCH _AI & DS-SNB 401.")
 
 
 # ---------------------------------------------------------------------------
@@ -247,11 +212,36 @@ async def save_log(request: Request):
 
 # ---- API: Get Logs by Date ------------------------------------------------
 @app.get("/api/logs")
-async def get_logs(date: str = Query(...)):
+async def get_logs(date: str = Query(None), q: str = Query(None)):
     with get_db() as conn:
-        logs = conn.execute(
-            "SELECT * FROM class_logs WHERE date = ? ORDER BY hour", (date,)
-        ).fetchall()
+        query_parts = ["SELECT * FROM class_logs WHERE 1=1"]
+        params = []
+        
+        if date:
+            query_parts.append("AND date = ?")
+            params.append(date)
+            
+        if q:
+            query_parts.append("""
+                AND (
+                    teacher_name LIKE ? OR 
+                    subject_code LIKE ? OR 
+                    topic_covered LIKE ? OR 
+                    date LIKE ? OR
+                    log_id IN (
+                        SELECT a.log_id 
+                        FROM attendance a 
+                        JOIN students s ON a.register_number = s.register_number 
+                        WHERE a.is_present = 0 AND (s.student_name LIKE ? OR s.register_number LIKE ?)
+                    )
+                )
+            """)
+            q_like = f"%{q}%"
+            params.extend([q_like, q_like, q_like, q_like, q_like, q_like])
+            
+        query_parts.append("ORDER BY date DESC, hour")
+        
+        logs = conn.execute(" ".join(query_parts), params).fetchall()
         result = []
         for log in logs:
             log_dict = dict(log)
@@ -275,6 +265,22 @@ async def get_logs(date: str = Query(...)):
             log_dict["absentees"] = absent_list
             result.append(log_dict)
     return result
+
+
+# ---- API: Delete Log -------------------------------------------------------
+@app.delete("/api/logs/{log_id}")
+async def delete_log(log_id: int):
+    with get_db() as conn:
+        cur = conn.cursor()
+        existing = cur.execute(
+            "SELECT log_id FROM class_logs WHERE log_id = ?", (log_id,)
+        ).fetchone()
+        if not existing:
+            return JSONResponse({"error": f"Log #{log_id} not found."}, status_code=404)
+        # Delete attendance records first (FK child), then the log
+        cur.execute("DELETE FROM attendance WHERE log_id = ?", (log_id,))
+        cur.execute("DELETE FROM class_logs WHERE log_id = ?", (log_id,))
+    return {"status": "ok", "deleted_log_id": log_id}
 
 
 # ---- API: Weekly Trend ----------------------------------------------------

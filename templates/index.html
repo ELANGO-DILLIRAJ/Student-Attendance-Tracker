@@ -1,9 +1,11 @@
 <!DOCTYPE html>
 <html lang="en" class="dark">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Student Tracker — Offline Attendance & Hour Logger</title>
+    <title>Class Monitoring — Offline Attendance & Hour Logger</title>
+    <link rel="icon" type="image/jpeg" href="/static/logo.jpg">
     <meta name="description" content="100% offline student attendance and class hour tracker for teachers.">
     <script src="/static/tailwind.min.js"></script>
     <script src="/static/chart.js"></script>
@@ -25,12 +27,32 @@
     </script>
     <style>
         /* ---- Base & Scrollbar ---- */
-        * { box-sizing: border-box; }
-        html { scroll-behavior: smooth; }
-        body { background: #0c0f1a; color: #e2e8f0; font-family: 'Inter', system-ui, 'Segoe UI', sans-serif; }
-        ::-webkit-scrollbar { width: 6px; }
-        ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
+        * {
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            background: #0c0f1a;
+            color: #e2e8f0;
+            font-family: 'Inter', system-ui, 'Segoe UI', sans-serif;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 999px;
+        }
 
         /* ---- Glassmorphism card ---- */
         .glass {
@@ -39,6 +61,7 @@
             -webkit-backdrop-filter: blur(18px);
             border: 1px solid rgba(99, 102, 241, 0.12);
         }
+
         .glass-strong {
             background: rgba(26, 31, 54, 0.82);
             backdrop-filter: blur(24px);
@@ -46,60 +69,95 @@
         }
 
         /* ---- Glow ring on focus ---- */
-        input:focus, select:focus {
+        input:focus,
+        select:focus {
             outline: none;
             box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.45), 0 0 20px rgba(99, 102, 241, 0.15);
         }
 
         /* ---- Student card states ---- */
         .student-card {
-            transition: all 0.3s cubic-bezier(.4,0,.2,1);
+            transition: all 0.3s cubic-bezier(.4, 0, .2, 1);
             cursor: pointer;
             user-select: none;
         }
+
         .student-card.present {
             background: rgba(52, 211, 153, 0.12);
             border-color: rgba(52, 211, 153, 0.35);
         }
+
         .student-card.present:hover {
             background: rgba(52, 211, 153, 0.2);
             box-shadow: 0 0 18px rgba(52, 211, 153, 0.15);
         }
+
         .student-card.absent {
             background: rgba(251, 113, 133, 0.12);
             border-color: rgba(251, 113, 133, 0.4);
         }
+
         .student-card.absent:hover {
             background: rgba(251, 113, 133, 0.2);
         }
+
         .student-card .status-dot {
             transition: all 0.3s ease;
         }
-        .student-card.present .status-dot { background: #34d399; box-shadow: 0 0 8px #34d399; }
-        .student-card.absent .status-dot  { background: #fb7185; box-shadow: 0 0 8px #fb7185; }
+
+        .student-card.present .status-dot {
+            background: #34d399;
+            box-shadow: 0 0 8px #34d399;
+        }
+
+        .student-card.absent .status-dot {
+            background: #fb7185;
+            box-shadow: 0 0 8px #fb7185;
+        }
 
         /* ---- Tab underline animation ---- */
-        .tab-btn { position: relative; transition: color 0.3s ease; }
+        .tab-btn {
+            position: relative;
+            transition: color 0.3s ease;
+        }
+
         .tab-btn::after {
             content: '';
             position: absolute;
-            bottom: -2px; left: 0;
-            width: 0; height: 2.5px;
+            bottom: -2px;
+            left: 0;
+            width: 0;
+            height: 2.5px;
             background: linear-gradient(90deg, #6366f1, #818cf8);
             border-radius: 999px;
-            transition: width 0.35s cubic-bezier(.4,0,.2,1);
+            transition: width 0.35s cubic-bezier(.4, 0, .2, 1);
         }
-        .tab-btn.active { color: #818cf8; }
-        .tab-btn.active::after { width: 100%; }
+
+        .tab-btn.active {
+            color: #818cf8;
+        }
+
+        .tab-btn.active::after {
+            width: 100%;
+        }
 
         /* ---- Tab pane animation ---- */
-        .tab-pane { display: none; opacity: 0; transform: translateY(12px); }
+        .tab-pane {
+            display: none;
+            opacity: 0;
+            transform: translateY(12px);
+        }
+
         .tab-pane.active {
             display: block;
-            animation: fadeSlideIn 0.4s cubic-bezier(.4,0,.2,1) forwards;
+            animation: fadeSlideIn 0.4s cubic-bezier(.4, 0, .2, 1) forwards;
         }
+
         @keyframes fadeSlideIn {
-            to { opacity: 1; transform: translateY(0); }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
         }
 
         /* ---- Save button pulse ---- */
@@ -107,26 +165,35 @@
             transition: all 0.3s ease;
             background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
         }
+
         .btn-save:hover {
             box-shadow: 0 0 28px rgba(99, 102, 241, 0.4);
             transform: translateY(-1px);
         }
-        .btn-save:active { transform: translateY(0) scale(0.98); }
+
+        .btn-save:active {
+            transform: translateY(0) scale(0.98);
+        }
 
         /* ---- History card expand ---- */
         .history-card .expand-body {
             max-height: 0;
             overflow: hidden;
-            transition: max-height 0.4s cubic-bezier(.4,0,.2,1), padding 0.3s ease;
+            transition: max-height 0.4s cubic-bezier(.4, 0, .2, 1), padding 0.3s ease;
         }
+
         .history-card.open .expand-body {
             max-height: 600px;
             padding-top: 0.75rem;
         }
+
         .history-card .chevron {
             transition: transform 0.3s ease;
         }
-        .history-card.open .chevron { transform: rotate(180deg); }
+
+        .history-card.open .chevron {
+            transform: rotate(180deg);
+        }
 
         /* ---- Toast notification ---- */
         .toast {
@@ -140,37 +207,137 @@
             z-index: 9999;
             opacity: 0;
             transform: translateY(16px);
-            transition: all 0.4s cubic-bezier(.4,0,.2,1);
+            transition: all 0.4s cubic-bezier(.4, 0, .2, 1);
             pointer-events: none;
         }
-        .toast.show { opacity: 1; transform: translateY(0); pointer-events: auto; }
-        .toast.success { background: rgba(52, 211, 153, 0.18); border: 1px solid #34d399; color: #34d399; }
-        .toast.error   { background: rgba(251, 113, 133, 0.18); border: 1px solid #fb7185; color: #fb7185; }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+            pointer-events: auto;
+        }
+
+        .toast.success {
+            background: rgba(52, 211, 153, 0.18);
+            border: 1px solid #34d399;
+            color: #34d399;
+        }
+
+        .toast.error {
+            background: rgba(251, 113, 133, 0.18);
+            border: 1px solid #fb7185;
+            color: #fb7185;
+        }
 
         /* ---- Export dropdown ---- */
         .export-menu {
-            opacity: 0; visibility: hidden;
+            opacity: 0;
+            visibility: hidden;
             transform: translateY(-8px);
             transition: all 0.25s ease;
         }
-        .export-menu.show { opacity: 1; visibility: visible; transform: translateY(0); }
+
+        .export-menu.show {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
 
         /* ---- Pulse loading dot ---- */
-        @keyframes pulse-dot { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
-        .loading-dots span { animation: pulse-dot 1.4s infinite; }
-        .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
-        .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes pulse-dot {
+
+            0%,
+            100% {
+                opacity: .3;
+            }
+
+            50% {
+                opacity: 1;
+            }
+        }
+
+        .loading-dots span {
+            animation: pulse-dot 1.4s infinite;
+        }
+
+        .loading-dots span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .loading-dots span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        /* ---- Datalist / Combobox input ---- */
+        input[list]::-webkit-calendar-picker-indicator {
+            filter: invert(0.5) sepia(1) saturate(3) hue-rotate(210deg);
+            cursor: pointer;
+            opacity: 0.7;
+        }
+
+        /* ---- Delete button on history card ---- */
+        .btn-delete-log {
+            transition: all 0.2s ease;
+            background: rgba(251, 113, 133, 0.1);
+            border: 1px solid rgba(251, 113, 133, 0.25);
+            color: #fb7185;
+            border-radius: 0.6rem;
+            padding: 0.35rem 0.65rem;
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+            white-space: nowrap;
+        }
+        .btn-delete-log:hover {
+            background: rgba(251, 113, 133, 0.22);
+            border-color: rgba(251, 113, 133, 0.55);
+            box-shadow: 0 0 12px rgba(251, 113, 133, 0.2);
+        }
+
+        /* ---- Confirm Delete Modal ---- */
+        #deleteModal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 10000;
+            align-items: center;
+            justify-content: center;
+            background: rgba(12, 15, 26, 0.75);
+            backdrop-filter: blur(6px);
+            animation: fadeIn 0.2s ease;
+        }
+        #deleteModal.open {
+            display: flex;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to   { opacity: 1; }
+        }
+        #deleteModalBox {
+            animation: slideUp 0.25s cubic-bezier(.4,0,.2,1);
+        }
+        @keyframes slideUp {
+            from { transform: translateY(24px); opacity: 0; }
+            to   { transform: translateY(0);    opacity: 1; }
+        }
     </style>
 </head>
+
 <body class="min-h-screen">
 
     <!-- ======== HEADER ======== -->
     <header class="sticky top-0 z-50 glass-strong">
         <div class="max-w-7xl mx-auto flex items-center justify-between px-6 py-4">
             <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-accent to-indigo-400 flex items-center justify-center text-white font-bold text-lg shadow-lg shadow-accent/20">ST</div>
+                <img src="/static/logo.jpg" alt="Logo"
+                    class="w-10 h-10 rounded-xl object-cover bg-white p-0.5 shadow-lg shadow-accent/20">
                 <div>
-                    <h1 class="text-xl font-bold tracking-tight bg-gradient-to-r from-white to-slate-300 bg-clip-text text-transparent">Student Tracker</h1>
+                    <h1
+                        class="text-xl font-bold tracking-tight bg-gradient-to-r from-white to-slate-300 bg-clip-text text-transparent">
+                        Class Monitoring</h1>
                     <p class="text-xs text-slate-500 tracking-wide">Offline Attendance & Hour Logger</p>
                 </div>
             </div>
@@ -179,17 +346,24 @@
             <div class="relative">
                 <button onclick="toggleExport()" id="exportBtn"
                     class="flex items-center gap-2 px-4 py-2.5 rounded-xl glass text-sm font-medium text-slate-300 hover:text-white hover:border-accent/30 transition-all duration-300">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
+                    </svg>
                     Export & Share
                 </button>
-                <div id="exportMenu" class="export-menu absolute right-0 mt-2 w-56 rounded-xl glass-strong shadow-2xl py-2 z-50">
-                    <a href="/api/export/csv" class="flex items-center gap-3 px-4 py-2.5 text-sm text-slate-300 hover:text-emerald-soft hover:bg-white/5 transition-all">
+                <div id="exportMenu"
+                    class="export-menu absolute right-0 mt-2 w-56 rounded-xl glass-strong shadow-2xl py-2 z-50">
+                    <a href="/api/export/csv"
+                        class="flex items-center gap-3 px-4 py-2.5 text-sm text-slate-300 hover:text-emerald-soft hover:bg-white/5 transition-all">
                         <span class="text-lg">📊</span> Export CSV Report
                     </a>
-                    <a href="/api/export/json" class="flex items-center gap-3 px-4 py-2.5 text-sm text-slate-300 hover:text-accent-light hover:bg-white/5 transition-all">
+                    <a href="/api/export/json"
+                        class="flex items-center gap-3 px-4 py-2.5 text-sm text-slate-300 hover:text-accent-light hover:bg-white/5 transition-all">
                         <span class="text-lg">📦</span> Export JSON Data
                     </a>
-                    <a href="/api/export/db" class="flex items-center gap-3 px-4 py-2.5 text-sm text-slate-300 hover:text-amber-400 hover:bg-white/5 transition-all">
+                    <a href="/api/export/db"
+                        class="flex items-center gap-3 px-4 py-2.5 text-sm text-slate-300 hover:text-amber-400 hover:bg-white/5 transition-all">
                         <span class="text-lg">💾</span> Download Database
                     </a>
                 </div>
@@ -203,11 +377,13 @@
             <button class="tab-btn active px-6 py-2.5 rounded-xl text-base font-semibold tracking-wide" data-tab="log">
                 📝 Log Entry
             </button>
-            <button class="tab-btn px-6 py-2.5 rounded-xl text-base font-semibold text-slate-400 tracking-wide" data-tab="history">
-                📅 History
+            <button class="tab-btn px-6 py-2.5 rounded-xl text-base font-semibold text-slate-400 tracking-wide"
+                data-tab="history">
+                📅 Log History
             </button>
-            <button class="tab-btn px-6 py-2.5 rounded-xl text-base font-semibold text-slate-400 tracking-wide" data-tab="insights">
-                📈 Insights
+            <button class="tab-btn px-6 py-2.5 rounded-xl text-base font-semibold text-slate-400 tracking-wide"
+                data-tab="insights">
+                📈 Data Insights
             </button>
         </div>
     </nav>
@@ -229,11 +405,13 @@
 
                         <div>
                             <label class="block text-sm font-medium text-slate-400 mb-1.5">Date</label>
-                            <input type="date" id="logDate" class="w-full px-4 py-3 rounded-xl bg-surface-800 border border-slate-700/50 text-base text-white focus:border-accent transition-all duration-300">
+                            <input type="date" id="logDate"
+                                class="w-full px-4 py-3 rounded-xl bg-surface-800 border border-slate-700/50 text-base text-white focus:border-accent transition-all duration-300">
                         </div>
                         <div>
                             <label class="block text-sm font-medium text-slate-400 mb-1.5">Hour</label>
-                            <select id="logHour" class="w-full px-4 py-3 rounded-xl bg-surface-800 border border-slate-700/50 text-base text-white focus:border-accent transition-all duration-300">
+                            <select id="logHour"
+                                class="w-full px-4 py-3 rounded-xl bg-surface-800 border border-slate-700/50 text-base text-white focus:border-accent transition-all duration-300">
                                 <option value="1">Hour 1</option>
                                 <option value="2">Hour 2</option>
                                 <option value="3">Hour 3</option>
@@ -244,19 +422,45 @@
                             </select>
                         </div>
                         <div>
-                            <label class="block text-sm font-medium text-slate-400 mb-1.5">Teacher Name</label>
-                            <input type="text" id="logTeacher" placeholder="e.g. Dr. Ramesh" class="w-full px-4 py-3 rounded-xl bg-surface-800 border border-slate-700/50 text-base text-white placeholder-slate-600 focus:border-accent transition-all duration-300">
+                            <label class="block text-sm font-medium text-slate-400 mb-1.5">Faculty Name</label>
+                            <input type="text" id="logTeacher" list="facultyList"
+                                placeholder="Search or type faculty name…"
+                                class="w-full px-4 py-3 rounded-xl bg-surface-800 border border-slate-700/50 text-base text-white placeholder-slate-600 focus:border-accent transition-all duration-300"
+                                autocomplete="off">
+                            <datalist id="facultyList">
+                                <option value="Kushmitha">
+                                <option value="Praveen Kumar B">
+                                <option value="Shalini R">
+                                <option value="Dhachayani">
+                                <option value="Hariharan">
+                                <option value="Dr John Paul">
+                                <option value="Brindha Mam">
+                            </datalist>
                         </div>
                         <div>
-                            <label class="block text-sm font-medium text-slate-400 mb-1.5">Subject Code</label>
-                            <input type="text" id="logSubject" placeholder="e.g. CS301" class="w-full px-4 py-3 rounded-xl bg-surface-800 border border-slate-700/50 text-base text-white placeholder-slate-600 focus:border-accent transition-all duration-300">
+                            <label class="block text-sm font-medium text-slate-400 mb-1.5">Subject Name</label>
+                            <input type="text" id="logSubject" list="subjectList"
+                                placeholder="Search or type subject name…"
+                                class="w-full px-4 py-3 rounded-xl bg-surface-800 border border-slate-700/50 text-base text-white placeholder-slate-600 focus:border-accent transition-all duration-300"
+                                autocomplete="off">
+                            <datalist id="subjectList">
+                                <option value="Soft Skills">
+                                <option value="GIT/GITHUB">
+                                <option value="Front End Development">
+                                <option value="Aptitude">
+                                <option value="JAVA Programming">
+                                <option value="Discrete Mathematics">
+                                <option value="Leet Code/Hacker Rank">
+                            </datalist>
                         </div>
                         <div>
-                            <label class="block text-sm font-medium text-slate-400 mb-1.5">Topic Covered</label>
-                            <input type="text" id="logTopic" placeholder="e.g. Binary Trees" class="w-full px-4 py-3 rounded-xl bg-surface-800 border border-slate-700/50 text-base text-white placeholder-slate-600 focus:border-accent transition-all duration-300">
+                            <label class="block text-sm font-medium text-slate-400 mb-1.5">Topics Covered</label>
+                            <input type="text" id="logTopic" placeholder="e.g. Logic and Proofs"
+                                class="w-full px-4 py-3 rounded-xl bg-surface-800 border border-slate-700/50 text-base text-white placeholder-slate-600 focus:border-accent transition-all duration-300">
                         </div>
 
-                        <button id="saveBtn" onclick="saveLog()" class="btn-save w-full py-3.5 rounded-xl text-white font-bold text-base tracking-wide">
+                        <button id="saveBtn" onclick="saveLog()"
+                            class="btn-save w-full py-3.5 rounded-xl text-white font-bold text-base tracking-wide">
                             Save Log
                         </button>
                     </div>
@@ -267,15 +471,73 @@
                     <div class="glass rounded-2xl p-6">
                         <div class="flex items-center justify-between mb-5">
                             <h2 class="text-lg font-bold text-white flex items-center gap-2">
-                                <span class="w-2 h-2 rounded-full bg-emerald-soft shadow-lg shadow-emerald-400/40"></span>
+                                <span
+                                    class="w-2 h-2 rounded-full bg-emerald-soft shadow-lg shadow-emerald-400/40"></span>
                                 Attendance
                             </h2>
                             <div class="flex items-center gap-4 text-sm">
-                                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-soft"></span><span id="presentCount" class="text-slate-300">0</span> Present</span>
-                                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-soft"></span><span id="absentCount" class="text-slate-300">0</span> Absent</span>
+                                <span class="flex items-center gap-1.5"><span
+                                        class="w-2.5 h-2.5 rounded-full bg-emerald-soft"></span><span id="presentCount"
+                                        class="text-slate-300">0</span> Present</span>
+                                <span class="flex items-center gap-1.5"><span
+                                        class="w-2.5 h-2.5 rounded-full bg-rose-soft"></span><span id="absentCount"
+                                        class="text-slate-300">0</span> Absent</span>
                             </div>
                         </div>
-                        <p class="text-sm text-slate-500 mb-4">All students are <strong class="text-emerald-soft">Present</strong> by default. Tap to mark <strong class="text-rose-soft">Absent</strong>.</p>
+                        <p class="text-sm text-slate-500 mb-4">All students are <strong
+                                class="text-emerald-soft">Present</strong> by default. Tap to mark <strong
+                                class="text-rose-soft">Absent</strong>.</p>
+
+                        <!-- Search, Filter & Sort Bar -->
+                        <div class="flex flex-col md:flex-row gap-3 mb-5">
+                            <div class="relative flex-1">
+                                <span
+                                    class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-slate-500">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2"
+                                        viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                            d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                    </svg>
+                                </span>
+                                <input type="text" id="studentSearch" oninput="renderGrid()"
+                                    placeholder="Search by name or register number..."
+                                    class="w-full pl-9 pr-4 py-2.5 rounded-xl bg-surface-800 border border-slate-700/50 text-sm text-white placeholder-slate-500 focus:border-accent transition-all duration-300">
+                            </div>
+
+                            <div class="relative w-full md:w-44">
+                                <select id="studentFilter" onchange="renderGrid()"
+                                    class="w-full px-3 py-2.5 rounded-xl bg-surface-800 border border-slate-700/50 text-sm text-white focus:border-accent transition-all duration-300 appearance-none cursor-pointer">
+                                    <option value="all">Show All</option>
+                                    <option value="present">Show Present Only</option>
+                                    <option value="absent">Show Absent Only</option>
+                                </select>
+                                <span
+                                    class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-slate-400">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2"
+                                        viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                                    </svg>
+                                </span>
+                            </div>
+
+                            <div class="relative w-full md:w-44">
+                                <select id="studentSort" onchange="renderGrid()"
+                                    class="w-full px-3 py-2.5 rounded-xl bg-surface-800 border border-slate-700/50 text-sm text-white focus:border-accent transition-all duration-300 appearance-none cursor-pointer">
+                                    <option value="reg_asc">Sort: Reg No (Asc)</option>
+                                    <option value="reg_desc">Sort: Reg No (Desc)</option>
+                                    <option value="absent_first">Sort: Absent First</option>
+                                    <option value="present_first">Sort: Present First</option>
+                                </select>
+                                <span
+                                    class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-slate-400">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2"
+                                        viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                                    </svg>
+                                </span>
+                            </div>
+                        </div>
+
                         <div id="studentGrid" class="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
                             <!-- Populated by JS -->
                         </div>
@@ -287,15 +549,66 @@
         <!-- ============ TAB 2: HISTORY ============ -->
         <section id="tab-history" class="tab-pane">
             <div class="glass rounded-2xl p-6">
-                <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
-                    <h2 class="text-lg font-bold text-white flex items-center gap-2">
-                        <span class="w-2 h-2 rounded-full bg-amber-400 shadow-lg shadow-amber-400/40"></span>
-                        History Explorer
-                    </h2>
-                    <input type="date" id="historyDate" onchange="loadHistory()" class="px-4 py-3 rounded-xl bg-surface-800 border border-slate-700/50 text-base text-white focus:border-accent transition-all duration-300">
+                <div class="flex flex-col gap-4 mb-6">
+                    <div
+                        class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-700/30 pb-4">
+                        <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-amber-400 shadow-lg shadow-amber-400/40"></span>
+                            History Explorer
+                        </h2>
+
+                        <!-- Date Input & Clear Button -->
+                        <div class="flex items-center gap-2 w-full sm:w-auto">
+                            <div class="relative flex-1 sm:flex-none">
+                                <input type="date" id="historyDate" onchange="loadHistory()"
+                                    class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-surface-800 border border-slate-700/50 text-base text-white focus:border-accent transition-all duration-300">
+                            </div>
+                            <button onclick="clearHistoryDate()"
+                                class="px-3 py-2.5 rounded-xl bg-surface-700 hover:bg-surface-600 border border-slate-600/50 text-sm text-slate-300 hover:text-white transition-all duration-300 whitespace-nowrap">
+                                Clear Date
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Search & Sort controls -->
+                    <div class="flex flex-col md:flex-row gap-3">
+                        <!-- Search Keyword -->
+                        <div class="relative flex-1">
+                            <span
+                                class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-slate-500">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2"
+                                    viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                </svg>
+                            </span>
+                            <input type="text" id="historySearch" oninput="loadHistory()"
+                                placeholder="Search teacher, subject, topic, or absent student..."
+                                class="w-full pl-9 pr-4 py-2.5 rounded-xl bg-surface-800 border border-slate-700/50 text-sm text-white placeholder-slate-500 focus:border-accent transition-all duration-300">
+                        </div>
+
+                        <!-- Sort Logs -->
+                        <div class="relative w-full md:w-56">
+                            <select id="historySort" onchange="loadHistory()"
+                                class="w-full px-3 py-2.5 rounded-xl bg-surface-800 border border-slate-700/50 text-sm text-white focus:border-accent transition-all duration-300 appearance-none cursor-pointer">
+                                <option value="date_desc">Latest First</option>
+                                <option value="date_asc">Oldest First</option>
+                                <option value="absent_desc">Most Absentees First</option>
+                                <option value="absent_asc">Least Absentees First</option>
+                            </select>
+                            <span
+                                class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-slate-400">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2"
+                                    viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </span>
+                        </div>
+                    </div>
                 </div>
                 <div id="historyTimeline" class="space-y-4">
-                    <p class="text-slate-500 text-center py-12 text-base">Select a date above to view the day's class logs.</p>
+                    <p class="text-slate-500 text-center py-12 text-base">Select a date or use the search controls above
+                        to view class logs.</p>
                 </div>
             </div>
         </section>
@@ -328,61 +641,134 @@
     <!-- Toast -->
     <div id="toast" class="toast"></div>
 
+    <!-- ======== DELETE CONFIRMATION MODAL ======== -->
+    <div id="deleteModal" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+        <div id="deleteModalBox" class="glass-strong rounded-2xl p-8 w-full max-w-md mx-4 shadow-2xl border border-rose-500/25">
+            <div class="flex items-center gap-4 mb-5">
+                <div class="w-12 h-12 rounded-xl bg-rose-500/15 border border-rose-500/25 flex items-center justify-center flex-shrink-0">
+                    <svg class="w-6 h-6 text-rose-soft" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h3 id="deleteModalTitle" class="text-white font-bold text-lg">Delete Log Entry?</h3>
+                    <p class="text-slate-400 text-sm mt-0.5">This action cannot be undone.</p>
+                </div>
+            </div>
+            <div id="deleteModalDetails" class="mb-6 px-4 py-3 rounded-xl bg-surface-800 border border-slate-700/40 text-sm text-slate-300 space-y-1"></div>
+            <div class="flex gap-3">
+                <button id="cancelDeleteBtn" onclick="closeDeleteModal()"
+                    class="flex-1 py-3 rounded-xl border border-slate-600/60 text-slate-300 hover:text-white hover:border-slate-500 font-semibold transition-all duration-200">
+                    Cancel
+                </button>
+                <button id="confirmDeleteBtn" onclick="executeDeleteLog()"
+                    class="flex-1 py-3 rounded-xl font-bold text-white transition-all duration-200"
+                    style="background: linear-gradient(135deg,#f43f5e,#e11d48);">
+                    Yes, Delete It
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- ======== JAVASCRIPT ======== -->
     <script>
-    // ---- State ----
-    let students = [];
-    let attendanceState = {};   // register_number → true/false
-    let trendChartInstance = null;
-    let teacherChartInstance = null;
+        // ---- State ----
+        let students = [];
+        let attendanceState = {};   // register_number → true/false
+        let trendChartInstance = null;
+        let teacherChartInstance = null;
 
-    // ---- Init ----
-    document.addEventListener('DOMContentLoaded', () => {
-        document.getElementById('logDate').value = new Date().toISOString().slice(0, 10);
-        document.getElementById('historyDate').value = new Date().toISOString().slice(0, 10);
-        loadStudents();
-        setupTabs();
-    });
-
-    // ---- Tabs ----
-    function setupTabs() {
-        document.querySelectorAll('.tab-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-                document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
-                btn.classList.add('active');
-                const pane = document.getElementById('tab-' + btn.dataset.tab);
-                pane.classList.add('active');
-
-                // Load data for the active tab
-                if (btn.dataset.tab === 'insights') loadInsights();
-                if (btn.dataset.tab === 'history') loadHistory();
-            });
+        // ---- Init ----
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('logDate').value = new Date().toISOString().slice(0, 10);
+            document.getElementById('historyDate').value = new Date().toISOString().slice(0, 10);
+            loadStudents();
+            setupTabs();
         });
-    }
 
-    // ---- Load Students ----
-    async function loadStudents() {
-        try {
-            const res = await fetch('/api/students');
-            students = await res.json();
-            students.forEach(s => { attendanceState[s.register_number] = true; }); // all present
-            renderGrid();
-        } catch (e) {
-            showToast('Failed to load students', 'error');
+        // ---- Tabs ----
+        function setupTabs() {
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                    document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+                    btn.classList.add('active');
+                    const pane = document.getElementById('tab-' + btn.dataset.tab);
+                    pane.classList.add('active');
+
+                    // Load data for the active tab
+                    if (btn.dataset.tab === 'insights') loadInsights();
+                    if (btn.dataset.tab === 'history') loadHistory();
+                });
+            });
         }
-    }
 
-    // ---- Render Attendance Grid ----
-    function renderGrid() {
-        const grid = document.getElementById('studentGrid');
-        grid.innerHTML = '';
-        students.forEach((s, i) => {
-            const isPresent = attendanceState[s.register_number];
-            const card = document.createElement('div');
-            card.className = `student-card rounded-xl border p-4 flex items-center gap-3 ${isPresent ? 'present' : 'absent'}`;
-            card.style.animationDelay = `${i * 30}ms`;
-            card.innerHTML = `
+        // ---- Load Students ----
+        async function loadStudents() {
+            try {
+                const res = await fetch('/api/students');
+                students = await res.json();
+                students.forEach(s => { attendanceState[s.register_number] = true; }); // all present
+                renderGrid();
+            } catch (e) {
+                showToast('Failed to load students', 'error');
+            }
+        }
+
+        // ---- Render Attendance Grid ----
+        function renderGrid() {
+            const grid = document.getElementById('studentGrid');
+            grid.innerHTML = '';
+
+            const q = document.getElementById('studentSearch')?.value.toLowerCase().trim() || '';
+            const filterVal = document.getElementById('studentFilter')?.value || 'all';
+            const sortVal = document.getElementById('studentSort')?.value || 'reg_asc';
+
+            // 1. Filter students
+            let filtered = students.filter(s => {
+                const matchesSearch = s.student_name.toLowerCase().includes(q) || s.register_number.toLowerCase().includes(q);
+                const isPresent = attendanceState[s.register_number];
+                if (!matchesSearch) return false;
+
+                if (filterVal === 'present') return isPresent;
+                if (filterVal === 'absent') return !isPresent;
+                return true;
+            });
+
+            // 2. Sort students
+            filtered.sort((a, b) => {
+                const isPresentA = attendanceState[a.register_number];
+                const isPresentB = attendanceState[b.register_number];
+
+                if (sortVal === 'absent_first') {
+                    if (isPresentA !== isPresentB) {
+                        return isPresentA ? 1 : -1; // absent (-1) first
+                    }
+                } else if (sortVal === 'present_first') {
+                    if (isPresentA !== isPresentB) {
+                        return isPresentA ? -1 : 1; // present (-1) first
+                    }
+                } else if (sortVal === 'reg_desc') {
+                    return b.register_number.localeCompare(a.register_number);
+                }
+
+                // Default: reg_asc or secondary sort
+                return a.register_number.localeCompare(b.register_number);
+            });
+
+            // 3. Render
+            if (filtered.length === 0) {
+                grid.innerHTML = '<p class="text-slate-500 text-center py-8 col-span-full">No students found matching filters.</p>';
+                updateCounts();
+                return;
+            }
+
+            filtered.forEach((s, i) => {
+                const isPresent = attendanceState[s.register_number];
+                const card = document.createElement('div');
+                card.className = `student-card rounded-xl border p-4 flex items-center gap-3 ${isPresent ? 'present' : 'absent'}`;
+                card.style.animationDelay = `${i * 15}ms`;
+                card.innerHTML = `
                 <div class="status-dot w-3 h-3 rounded-full flex-shrink-0"></div>
                 <div class="flex-1 min-w-0">
                     <div class="text-base font-semibold text-white truncate">${s.student_name}</div>
@@ -392,106 +778,138 @@
                     ${isPresent ? 'P' : 'A'}
                 </div>
             `;
-            card.addEventListener('click', () => {
-                attendanceState[s.register_number] = !attendanceState[s.register_number];
-                renderGrid();
+                card.addEventListener('click', () => {
+                    attendanceState[s.register_number] = !attendanceState[s.register_number];
+                    renderGrid();
+                });
+                grid.appendChild(card);
             });
-            grid.appendChild(card);
-        });
-        updateCounts();
-    }
-
-    function updateCounts() {
-        const total = students.length;
-        const present = Object.values(attendanceState).filter(Boolean).length;
-        document.getElementById('presentCount').textContent = present;
-        document.getElementById('absentCount').textContent = total - present;
-    }
-
-    // ---- Save Log ----
-    async function saveLog() {
-        const btn = document.getElementById('saveBtn');
-        const date = document.getElementById('logDate').value;
-        const hour = document.getElementById('logHour').value;
-        const teacher = document.getElementById('logTeacher').value.trim();
-        const subject = document.getElementById('logSubject').value.trim();
-        const topic = document.getElementById('logTopic').value.trim();
-
-        if (!date || !teacher || !subject || !topic) {
-            showToast('Please fill in all fields', 'error');
-            return;
+            updateCounts();
         }
 
-        const attendance = students.map(s => ({
-            register_number: s.register_number,
-            is_present: attendanceState[s.register_number] ? 1 : 0,
-        }));
 
-        btn.disabled = true;
-        btn.innerHTML = '<span class="loading-dots"><span>●</span> <span>●</span> <span>●</span></span>';
-
-        try {
-            const res = await fetch('/api/logs', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ date, hour, teacher_name: teacher, subject_code: subject, topic_covered: topic, attendance }),
-            });
-            const data = await res.json();
-            if (res.ok) {
-                showToast(`Saved! Log #${data.log_id} for Hour ${hour}`, 'success');
-                // Reset attendance to all present
-                students.forEach(s => { attendanceState[s.register_number] = true; });
-                renderGrid();
-            } else {
-                showToast(data.error || 'Save failed', 'error');
-            }
-        } catch (e) {
-            showToast('Network error – is the server running?', 'error');
-        } finally {
-            btn.disabled = false;
-            btn.textContent = 'Save Log';
+        function updateCounts() {
+            const total = students.length;
+            const present = Object.values(attendanceState).filter(Boolean).length;
+            document.getElementById('presentCount').textContent = present;
+            document.getElementById('absentCount').textContent = total - present;
         }
-    }
 
-    // ---- Load History ----
-    async function loadHistory() {
-        const date = document.getElementById('historyDate').value;
-        const container = document.getElementById('historyTimeline');
-        if (!date) return;
+        // ---- Save Log ----
+        async function saveLog() {
+            const btn = document.getElementById('saveBtn');
+            const date = document.getElementById('logDate').value;
+            const hour = document.getElementById('logHour').value;
+            const teacher = document.getElementById('logTeacher').value.trim();
+            const subject = document.getElementById('logSubject').value.trim();
+            const topic = document.getElementById('logTopic').value.trim();
 
-        container.innerHTML = '<p class="text-slate-500 text-center py-8 text-base">Loading…</p>';
-
-        try {
-            const res = await fetch(`/api/logs?date=${date}`);
-            const logs = await res.json();
-            if (logs.length === 0) {
-                container.innerHTML = '<p class="text-slate-500 text-center py-12 text-base">No classes logged for this date.</p>';
+            if (!date || !teacher || !subject || !topic) {
+                showToast('Please fill in all fields', 'error');
                 return;
             }
 
-            container.innerHTML = '';
-            logs.forEach((log, i) => {
-                const card = document.createElement('div');
-                card.className = 'history-card glass-strong rounded-2xl overflow-hidden';
-                card.style.animation = `fadeSlideIn 0.4s ${i * 80}ms cubic-bezier(.4,0,.2,1) both`;
-                const pct = log.total_students ? Math.round(log.present_count / log.total_students * 100) : 0;
-                const pctColor = pct >= 90 ? 'text-emerald-soft' : pct >= 75 ? 'text-amber-400' : 'text-rose-soft';
+            const attendance = students.map(s => ({
+                register_number: s.register_number,
+                is_present: attendanceState[s.register_number] ? 1 : 0,
+            }));
 
-                card.innerHTML = `
-                    <div class="flex items-center justify-between p-5 cursor-pointer" onclick="this.parentElement.classList.toggle('open')">
+            btn.disabled = true;
+            btn.innerHTML = '<span class="loading-dots"><span>●</span> <span>●</span> <span>●</span></span>';
+
+            try {
+                const res = await fetch('/api/logs', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ date, hour, teacher_name: teacher, subject_code: subject, topic_covered: topic, attendance }),
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    showToast(`Saved! Log #${data.log_id} for Hour ${hour}`, 'success');
+                    // Reset attendance to all present
+                    students.forEach(s => { attendanceState[s.register_number] = true; });
+                    renderGrid();
+                } else {
+                    showToast(data.error || 'Save failed', 'error');
+                }
+            } catch (e) {
+                showToast('Network error – is the server running?', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Save Log';
+            }
+        }
+
+        // ---- Load History ----
+        async function loadHistory() {
+            const date = document.getElementById('historyDate').value;
+            const q = document.getElementById('historySearch')?.value.trim() || '';
+            const sortVal = document.getElementById('historySort')?.value || 'date_desc';
+            const container = document.getElementById('historyTimeline');
+
+            container.innerHTML = '<p class="text-slate-500 text-center py-8 text-base">Loading…</p>';
+
+            try {
+                let url = '/api/logs?';
+                const params = [];
+                if (date) params.push(`date=${encodeURIComponent(date)}`);
+                if (q) params.push(`q=${encodeURIComponent(q)}`);
+                url += params.join('&');
+
+                const res = await fetch(url);
+                let logs = await res.json();
+
+                if (logs.length === 0) {
+                    container.innerHTML = '<p class="text-slate-500 text-center py-12 text-base">No classes logged matching search criteria.</p>';
+                    return;
+                }
+
+                // Client-side sorting for the logs
+                logs.sort((a, b) => {
+                    if (sortVal === 'absent_desc') {
+                        return b.absent_count - a.absent_count;
+                    } else if (sortVal === 'absent_asc') {
+                        return a.absent_count - b.absent_count;
+                    } else if (sortVal === 'date_asc') {
+                        const dateA = a.date + ' ' + String(a.hour).padStart(2, '0');
+                        const dateB = b.date + ' ' + String(b.hour).padStart(2, '0');
+                        return dateA.localeCompare(dateB);
+                    } else {
+                        // Default: date_desc (latest first)
+                        const dateA = a.date + ' ' + String(a.hour).padStart(2, '0');
+                        const dateB = b.date + ' ' + String(b.hour).padStart(2, '0');
+                        return dateB.localeCompare(dateA);
+                    }
+                });
+
+                container.innerHTML = '';
+                logs.forEach((log, i) => {
+                    const card = document.createElement('div');
+                    card.className = 'history-card glass-strong rounded-2xl overflow-hidden mb-4';
+                    card.style.animation = `fadeSlideIn 0.4s ${i * 80}ms cubic-bezier(.4,0,.2,1) both`;
+                    const pct = log.total_students ? Math.round(log.present_count / log.total_students * 100) : 0;
+                    const pctColor = pct >= 90 ? 'text-emerald-soft' : pct >= 75 ? 'text-amber-400' : 'text-rose-soft';
+
+                    card.innerHTML = `
+                    <div class="flex items-center justify-between p-5 cursor-pointer hover:bg-white/5 transition-all" onclick="this.parentElement.classList.toggle('open')">
                         <div class="flex items-center gap-4">
                             <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-accent/30 to-accent/10 flex items-center justify-center text-xl font-extrabold text-accent-light">${log.hour}</div>
                             <div>
                                 <div class="text-base font-bold text-white">${log.subject_code} — ${log.topic_covered}</div>
-                                <div class="text-sm text-slate-400">${log.teacher_name}</div>
+                                <div class="text-sm text-slate-400">${log.teacher_name} <span class="mx-2 text-slate-600">|</span> <span class="font-mono text-xs text-slate-400 bg-surface-700 px-2 py-0.5" style="border: 1px solid rgba(99, 102, 241, 0.2);">${log.date}</span></div>
                             </div>
                         </div>
-                        <div class="flex items-center gap-4">
-                            <div class="text-right">
+                        <div class="flex items-center gap-4" onclick="event.stopPropagation()">
+                            <div class="text-right" onclick="this.parentElement.parentElement.parentElement.classList.toggle('open')" style="cursor:pointer">
                                 <div class="text-2xl font-extrabold ${pctColor}">${pct}%</div>
                                 <div class="text-xs text-slate-500">${log.present_count}/${log.total_students} present</div>
                             </div>
-                            <svg class="chevron w-5 h-5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                            <button class="btn-delete-log" onclick="confirmDeleteLog(${log.log_id}, '${log.date}', ${log.hour}, '${log.subject_code.replace(/'/g, "\\'")}')"
+                                title="Delete this log entry">
+                                <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                Delete
+                            </button>
+                            <svg class="chevron w-5 h-5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" onclick="this.closest('.history-card').classList.toggle('open')" style="cursor:pointer"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
                         </div>
                     </div>
                     <div class="expand-body px-5 pb-5">
@@ -510,153 +928,207 @@
                         }
                     </div>
                 `;
-                container.appendChild(card);
+                    container.appendChild(card);
+                });
+            } catch (e) {
+                container.innerHTML = '<p class="text-rose-soft text-center py-8">Failed to load history.</p>';
+            }
+        }
+
+        function clearHistoryDate() {
+            document.getElementById('historyDate').value = '';
+            loadHistory();
+        }
+
+
+        // ---- Load Insights ----
+        async function loadInsights() {
+            try {
+                const [trendRes, teacherRes] = await Promise.all([
+                    fetch('/api/insights/weekly-trend'),
+                    fetch('/api/insights/teacher-hours'),
+                ]);
+                const trendData = await trendRes.json();
+                const teacherData = await teacherRes.json();
+                renderTrendChart(trendData);
+                renderTeacherChart(teacherData);
+            } catch (e) {
+                showToast('Failed to load insights', 'error');
+            }
+        }
+
+        function renderTrendChart(data) {
+            const ctx = document.getElementById('trendChart').getContext('2d');
+            if (trendChartInstance) trendChartInstance.destroy();
+
+            const gradient = ctx.createLinearGradient(0, 0, 0, 280);
+            gradient.addColorStop(0, 'rgba(99, 102, 241, 0.25)');
+            gradient.addColorStop(1, 'rgba(99, 102, 241, 0.0)');
+
+            trendChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: data.map(d => d.date),
+                    datasets: [{
+                        label: 'Attendance %',
+                        data: data.map(d => d.percentage),
+                        borderColor: '#818cf8',
+                        backgroundColor: gradient,
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 4,
+                        pointBackgroundColor: '#6366f1',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2,
+                        borderWidth: 2.5,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#1a1f36',
+                            titleColor: '#e2e8f0',
+                            bodyColor: '#94a3b8',
+                            borderColor: 'rgba(99,102,241,0.3)',
+                            borderWidth: 1,
+                            cornerRadius: 10,
+                            padding: 12,
+                            bodyFont: { size: 14 },
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: { color: '#64748b', font: { size: 11 } },
+                            grid: { color: 'rgba(148,163,184,0.06)' },
+                        },
+                        y: {
+                            min: 50, max: 100,
+                            ticks: { color: '#64748b', font: { size: 12 }, callback: v => v + '%' },
+                            grid: { color: 'rgba(148,163,184,0.06)' },
+                        }
+                    }
+                }
             });
-        } catch (e) {
-            container.innerHTML = '<p class="text-rose-soft text-center py-8">Failed to load history.</p>';
         }
-    }
 
-    // ---- Load Insights ----
-    async function loadInsights() {
-        try {
-            const [trendRes, teacherRes] = await Promise.all([
-                fetch('/api/insights/weekly-trend'),
-                fetch('/api/insights/teacher-hours'),
-            ]);
-            const trendData = await trendRes.json();
-            const teacherData = await teacherRes.json();
-            renderTrendChart(trendData);
-            renderTeacherChart(teacherData);
-        } catch (e) {
-            showToast('Failed to load insights', 'error');
-        }
-    }
+        function renderTeacherChart(data) {
+            const ctx = document.getElementById('teacherChart').getContext('2d');
+            if (teacherChartInstance) teacherChartInstance.destroy();
 
-    function renderTrendChart(data) {
-        const ctx = document.getElementById('trendChart').getContext('2d');
-        if (trendChartInstance) trendChartInstance.destroy();
+            const barColors = ['#6366f1', '#818cf8', '#a78bfa', '#c4b5fd', '#e0e7ff', '#f472b6', '#fb923c'];
 
-        const gradient = ctx.createLinearGradient(0, 0, 0, 280);
-        gradient.addColorStop(0, 'rgba(99, 102, 241, 0.25)');
-        gradient.addColorStop(1, 'rgba(99, 102, 241, 0.0)');
-
-        trendChartInstance = new Chart(ctx, {
-            type: 'line',
-            data: {
-                labels: data.map(d => d.date),
-                datasets: [{
-                    label: 'Attendance %',
-                    data: data.map(d => d.percentage),
-                    borderColor: '#818cf8',
-                    backgroundColor: gradient,
-                    fill: true,
-                    tension: 0.4,
-                    pointRadius: 4,
-                    pointBackgroundColor: '#6366f1',
-                    pointBorderColor: '#fff',
-                    pointBorderWidth: 2,
-                    borderWidth: 2.5,
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: { display: false },
-                    tooltip: {
-                        backgroundColor: '#1a1f36',
-                        titleColor: '#e2e8f0',
-                        bodyColor: '#94a3b8',
-                        borderColor: 'rgba(99,102,241,0.3)',
-                        borderWidth: 1,
-                        cornerRadius: 10,
-                        padding: 12,
-                        bodyFont: { size: 14 },
-                    }
+            teacherChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: data.map(d => d.teacher_name),
+                    datasets: [{
+                        label: 'Hours Taught',
+                        data: data.map(d => d.hours),
+                        backgroundColor: data.map((_, i) => barColors[i % barColors.length]),
+                        borderRadius: 8,
+                        borderSkipped: false,
+                        barThickness: 36,
+                    }]
                 },
-                scales: {
-                    x: {
-                        ticks: { color: '#64748b', font: { size: 11 } },
-                        grid: { color: 'rgba(148,163,184,0.06)' },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#1a1f36',
+                            titleColor: '#e2e8f0',
+                            bodyColor: '#94a3b8',
+                            borderColor: 'rgba(99,102,241,0.3)',
+                            borderWidth: 1,
+                            cornerRadius: 10,
+                            padding: 12,
+                            bodyFont: { size: 14 },
+                        }
                     },
-                    y: {
-                        min: 50, max: 100,
-                        ticks: { color: '#64748b', font: { size: 12 }, callback: v => v + '%' },
-                        grid: { color: 'rgba(148,163,184,0.06)' },
+                    scales: {
+                        x: {
+                            ticks: { color: '#94a3b8', font: { size: 12 } },
+                            grid: { display: false },
+                        },
+                        y: {
+                            beginAtZero: true,
+                            ticks: { color: '#64748b', font: { size: 12 }, stepSize: 1 },
+                            grid: { color: 'rgba(148,163,184,0.06)' },
+                        }
                     }
                 }
-            }
-        });
-    }
-
-    function renderTeacherChart(data) {
-        const ctx = document.getElementById('teacherChart').getContext('2d');
-        if (teacherChartInstance) teacherChartInstance.destroy();
-
-        const barColors = ['#6366f1', '#818cf8', '#a78bfa', '#c4b5fd', '#e0e7ff', '#f472b6', '#fb923c'];
-
-        teacherChartInstance = new Chart(ctx, {
-            type: 'bar',
-            data: {
-                labels: data.map(d => d.teacher_name),
-                datasets: [{
-                    label: 'Hours Taught',
-                    data: data.map(d => d.hours),
-                    backgroundColor: data.map((_, i) => barColors[i % barColors.length]),
-                    borderRadius: 8,
-                    borderSkipped: false,
-                    barThickness: 36,
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: { display: false },
-                    tooltip: {
-                        backgroundColor: '#1a1f36',
-                        titleColor: '#e2e8f0',
-                        bodyColor: '#94a3b8',
-                        borderColor: 'rgba(99,102,241,0.3)',
-                        borderWidth: 1,
-                        cornerRadius: 10,
-                        padding: 12,
-                        bodyFont: { size: 14 },
-                    }
-                },
-                scales: {
-                    x: {
-                        ticks: { color: '#94a3b8', font: { size: 12 } },
-                        grid: { display: false },
-                    },
-                    y: {
-                        beginAtZero: true,
-                        ticks: { color: '#64748b', font: { size: 12 }, stepSize: 1 },
-                        grid: { color: 'rgba(148,163,184,0.06)' },
-                    }
-                }
-            }
-        });
-    }
-
-    // ---- Toast ----
-    function showToast(msg, type = 'success') {
-        const toast = document.getElementById('toast');
-        toast.textContent = msg;
-        toast.className = `toast ${type} show`;
-        setTimeout(() => { toast.classList.remove('show'); }, 3500);
-    }
-
-    // ---- Export Menu ----
-    function toggleExport() {
-        document.getElementById('exportMenu').classList.toggle('show');
-    }
-    document.addEventListener('click', (e) => {
-        if (!e.target.closest('#exportBtn') && !e.target.closest('#exportMenu')) {
-            document.getElementById('exportMenu').classList.remove('show');
+            });
         }
-    });
+
+        // ---- Toast ----
+        function showToast(msg, type = 'success') {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.className = `toast ${type} show`;
+            setTimeout(() => { toast.classList.remove('show'); }, 3500);
+        }
+
+        // ---- Export Menu ----
+        function toggleExport() {
+            document.getElementById('exportMenu').classList.toggle('show');
+        }
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('#exportBtn') && !e.target.closest('#exportMenu')) {
+                document.getElementById('exportMenu').classList.remove('show');
+            }
+        });
+
+        // ---- Delete Log ----
+        let _pendingDeleteId = null;
+
+        function confirmDeleteLog(logId, date, hour, subject) {
+            _pendingDeleteId = logId;
+            document.getElementById('deleteModalDetails').innerHTML = `
+                <div class="flex gap-2"><span class="text-slate-500 w-20 flex-shrink-0">Date:</span><span class="font-semibold text-white">${date}</span></div>
+                <div class="flex gap-2"><span class="text-slate-500 w-20 flex-shrink-0">Hour:</span><span class="font-semibold text-white">${hour}</span></div>
+                <div class="flex gap-2"><span class="text-slate-500 w-20 flex-shrink-0">Subject:</span><span class="font-semibold text-white">${subject}</span></div>
+                <div class="flex gap-2"><span class="text-slate-500 w-20 flex-shrink-0">Log ID:</span><span class="font-mono text-slate-400">#${logId}</span></div>
+            `;
+            document.getElementById('deleteModal').classList.add('open');
+        }
+
+        function closeDeleteModal() {
+            _pendingDeleteId = null;
+            document.getElementById('deleteModal').classList.remove('open');
+        }
+
+        // Close on backdrop click
+        document.getElementById('deleteModal').addEventListener('click', function(e) {
+            if (e.target === this) closeDeleteModal();
+        });
+
+        async function executeDeleteLog() {
+            if (!_pendingDeleteId) return;
+            const btn = document.getElementById('confirmDeleteBtn');
+            btn.disabled = true;
+            btn.textContent = 'Deleting…';
+            try {
+                const res = await fetch(`/api/logs/${_pendingDeleteId}`, { method: 'DELETE' });
+                if (res.ok) {
+                    showToast('Log entry deleted successfully', 'success');
+                    closeDeleteModal();
+                    loadHistory();
+                } else {
+                    const data = await res.json().catch(() => ({}));
+                    showToast(data.error || 'Delete failed', 'error');
+                }
+            } catch (e) {
+                showToast('Network error – is the server running?', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Yes, Delete It';
+            }
+        }
     </script>
 </body>
+
 </html>
