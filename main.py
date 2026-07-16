@@ -24,12 +24,20 @@ from fastapi.templating import Jinja2Templates
 # Path Configuration
 # ---------------------------------------------------------------------------
 BASE_DIR = Path(__file__).resolve().parent
-DB_PATH = BASE_DIR / "student_tracker.db"
+if os.environ.get("VERCEL") == "1":
+    DB_PATH = Path("/tmp/student_tracker.db")
+    ROSTER_PATH = Path("/tmp/students.json")
+else:
+    DB_PATH = BASE_DIR / "student_tracker.db"
+    ROSTER_PATH = BASE_DIR / "students.json"
 STATIC_DIR = BASE_DIR / "static"
 TEMPLATES_DIR = BASE_DIR / "templates"
 
-STATIC_DIR.mkdir(exist_ok=True)
-TEMPLATES_DIR.mkdir(exist_ok=True)
+try:
+    STATIC_DIR.mkdir(exist_ok=True)
+    TEMPLATES_DIR.mkdir(exist_ok=True)
+except OSError:
+    pass
 
 # ---------------------------------------------------------------------------
 # Asset Downloader – runs once on first startup
@@ -85,7 +93,7 @@ def get_db():
 # ---------------------------------------------------------------------------
 def load_students_roster():
     """Load students list from students.json or copy from students_template.json."""
-    roster_path = BASE_DIR / "students.json"
+    roster_path = ROSTER_PATH
     template_path = BASE_DIR / "students_template.json"
     if not roster_path.exists():
         if template_path.exists():
